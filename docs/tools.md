@@ -91,16 +91,16 @@ resource takes no arguments and always reflects the configured default athlete.
 | ------------------------ | ------------------------------------------------- |
 | `icu_get_recent_activities`  | List recent activities with summary metrics       |
 | `icu_get_activities_by_date` | List activities in an explicit date window (oldest..newest) |
-| `icu_get_activity_details`   | Get comprehensive details for a specific activity |
+| `icu_get_activity_details`   | Get comprehensive details for a specific activity, including strength exercises and sets (`strength`) and `kg_lifted` |
 | `icu_search_activities`      | Search activities by name or tag                  |
 | `icu_search_activities_full` | Search activities with full details               |
 | `icu_get_activities_around`  | Get activities before and after a specific one    |
-| `icu_update_activity`        | Update activity name, description, distance, sub-type, carbs, tags, RPE, or any other writable field. Distance is written as `icu_distance`. Moving, elapsed and recording time cannot be changed after creation (the web UI does not allow it either); set them when creating a manual activity |
+| `icu_update_activity`        | Update activity name, description, distance, sub-type, carbs, tags, RPE, or any other writable field. Distance is written as `icu_distance`. Moving, elapsed and recording time cannot be changed after creation (the web UI does not allow it either); set them when creating a manual activity. `strength` writes exercises and sets (shown like a Hevy session, with muscle chart); it replaces the exercises already on the activity |
 | `icu_delete_activity`        | Delete an activity *(only registered when `INTERVALS_ICU_DELETE_MODE=full`)* |
 | `icu_download_activity_file` | Download original activity file                   |
 | `icu_download_fit_file`      | Download activity as FIT file                     |
 | `icu_download_gpx_file`      | Download activity as GPX file                     |
-| `icu_bulk_create_manual_activities` | Create multiple manual activities with upsert on external_id |
+| `icu_bulk_create_manual_activities` | Create multiple manual activities with upsert on external_id; an activity may carry `strength`, validated before sending |
 | `icu_update_activity_streams` | Update raw timeseries streams for an activity (JSON or CSV) |
 
 ### Activity Analysis (10 tools)
