@@ -693,6 +693,9 @@ class Interval(BaseModel):
 
     id: int | None = None
     type: str | None = None  # e.g., "WORK", "REST", "WARM_UP", "COOL_DOWN"
+    label: str | None = None
+    start_index: int | None = None  # Index into the activity's streams
+    end_index: int | None = None  # Index into the activity's streams (exclusive)
     start_time: int | None = None  # Seconds from the start of the activity
     end_time: int | None = None  # Seconds from the start of the activity
     elapsed_time: int | None = None  # Seconds, including stopped time

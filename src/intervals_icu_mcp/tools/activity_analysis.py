@@ -7,9 +7,10 @@ import math
 import re
 import statistics
 from itertools import zip_longest
-from typing import Annotated, Any, cast
+from typing import Annotated, Any, Literal, cast
 
 from fastmcp import Context
+from pydantic import BaseModel, Field
 
 from ..auth import ICUConfig
 from ..client import ICUAPIError, ICUClient
@@ -352,6 +353,14 @@ async def get_best_efforts(
         "At least one of 'duration' or 'distance' is required.",
     ] = None,
     count: Annotated[int, "Number of efforts to return (default 8)"] = 8,
+    min_value: Annotated[
+        float | None,
+        "Minimum average per effort in stream units (e.g. 250 W); each effort then "
+        "expands beyond 'duration' while it stays above this value",
+    ] = None,
+    exclude_intervals: Annotated[
+        bool, "Skip parts of the activity that are already inside work intervals"
+    ] = False,
     ctx: Context | None = None,
 ) -> str:
     """Find the top-N peak efforts WITHIN a single activity for a given stream + target duration or distance.
@@ -359,6 +368,8 @@ async def get_best_efforts(
     Different from get_*_curves (which span many activities). Useful for
     "what was my best 20-min power on this ride?" or "show my top 5k
     splits in this run." Requires at least one of duration or distance.
+    With min_value it works like the web app's "Find intervals"; pass the
+    returned start_index/end_index to icu_update_activity_intervals to save them.
     """
     assert ctx is not None
     config: ICUConfig = await ctx.get_state("config")
@@ -372,7 +383,13 @@ async def get_best_efforts(
     try:
         async with ICUClient(config) as client:
             best_efforts = await client.get_best_efforts(
-                activity_id, stream=stream, duration=duration, distance=distance, count=count
+                activity_id,
+                stream=stream,
+                duration=duration,
+                distance=distance,
+                count=count,
+                min_value=min_value,
+                exclude_intervals=exclude_intervals,
             )
 
             if not best_efforts.efforts:
@@ -421,6 +438,95 @@ async def get_best_efforts(
         )
 
 
+class IntervalInput(BaseModel):
+    """One interval to set on an activity, addressed by stream indices."""
+
+    start_index: int = Field(ge=0, description="First stream index (from icu_get_best_efforts)")
+    end_index: int = Field(gt=0, description="Stream index after the last point (exclusive)")
+    type: Literal["WORK", "RECOVERY"] = "WORK"
+    label: str | None = None
+
+
+async def update_activity_intervals(
+    activity_id: Annotated[str, "Activity ID to set intervals on"],
+    intervals: Annotated[list[IntervalInput], "Intervals to set, one per effort"],
+    replace_existing: Annotated[
+        bool,
+        "True replaces ALL existing intervals of the activity (like the web app's "
+        "'Find intervals'); False (default) merges them with the existing ones",
+    ] = False,
+    ctx: Context | None = None,
+) -> str:
+    """WRITE intervals onto one activity so they show in the Intervals.icu web app.
+
+    Typical flow: icu_get_best_efforts to locate efforts (it returns
+    start_index/end_index), then pass those here. Intervals.icu recomputes
+    the interval stats. Read back with icu_get_activity_intervals.
+    """
+    assert ctx is not None
+    config: ICUConfig = await ctx.get_state("config")
+
+    if not intervals:
+        return ResponseBuilder.build_error_response(
+            "At least one interval is required", error_type="validation_error"
+        )
+    for i, interval in enumerate(intervals):
+        if interval.end_index <= interval.start_index:
+            return ResponseBuilder.build_error_response(
+                f"Interval {i}: end_index ({interval.end_index}) must be greater than "
+                f"start_index ({interval.start_index})",
+                error_type="validation_error",
+            )
+
+    try:
+        async with ICUClient(config) as client:
+            updated = await client.update_activity_intervals(
+                activity_id,
+                [interval.model_dump(exclude_none=True) for interval in intervals],
+                replace_existing=replace_existing,
+            )
+
+            intervals_data = [
+                {
+                    k: v
+                    for k, v in {
+                        "id": iv.id,
+                        "type": iv.type,
+                        "label": iv.label,
+                        "start_index": iv.start_index,
+                        "end_index": iv.end_index,
+                        "duration_seconds": iv.elapsed_time,
+                        "average_watts": iv.average_watts,
+                        "average_heartrate": iv.average_heartrate,
+                    }.items()
+                    if v is not None
+                }
+                for iv in updated
+            ]
+
+            return ResponseBuilder.build_response(
+                data={
+                    "activity_id": activity_id,
+                    "intervals": intervals_data,
+                    "count": len(intervals_data),
+                },
+                metadata={
+                    "message": (
+                        f"Replaced intervals with {len(intervals)} new interval(s)"
+                        if replace_existing
+                        else f"Merged {len(intervals)} interval(s) into the existing ones"
+                    )
+                },
+            )
+
+    except ICUAPIError as e:
+        return ResponseBuilder.build_error_response(e.message, error_type="api_error")
+    except Exception as e:
+        return ResponseBuilder.build_error_response(
+            f"Unexpected error: {str(e)}", error_type="internal_error"
+        )
+
+
 _INTERVAL_TARGET_TYPES = {"AUTO", "POWER", "HR", "PACE"}
 
 # The API returns full Activity objects (~180 fields each); only these carry
@@ -451,6 +557,10 @@ async def search_intervals(
     max_intensity: Annotated[
         int | None, "Maximum interval intensity in percent of threshold (e.g. 105)"
     ] = None,
+    min_reps: Annotated[
+        int | None, "Minimum number of matching intervals per activity (e.g. 4 for '4x 5min')"
+    ] = None,
+    max_reps: Annotated[int | None, "Maximum number of matching intervals per activity"] = None,
     limit: Annotated[int, "Maximum number of matching activities to return"] = 30,
     athlete_id: Annotated[str | None, "Athlete ID (for coaches managing multiple athletes)"] = None,
     ctx: Context | None = None,
@@ -482,6 +592,8 @@ async def search_intervals(
                 max_duration=max_duration,
                 min_intensity=min_intensity,
                 max_intensity=max_intensity,
+                min_reps=min_reps,
+                max_reps=max_reps,
                 limit=limit,
             )
 
@@ -497,6 +609,10 @@ async def search_intervals(
                     search_criteria.append(f"min_intensity={min_intensity}%")
                 if max_intensity:
                     search_criteria.append(f"max_intensity={max_intensity}%")
+                if min_reps:
+                    search_criteria.append(f"min_reps={min_reps}")
+                if max_reps:
+                    search_criteria.append(f"max_reps={max_reps}")
 
                 criteria_str = ", ".join(search_criteria) if search_criteria else "your criteria"
 
@@ -519,6 +635,8 @@ async def search_intervals(
                     "max_duration_seconds": max_duration,
                     "min_intensity_percent": min_intensity,
                     "max_intensity_percent": max_intensity,
+                    "min_reps": min_reps,
+                    "max_reps": max_reps,
                 },
             }
 

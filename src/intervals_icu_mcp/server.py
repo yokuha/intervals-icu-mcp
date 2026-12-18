@@ -69,6 +69,7 @@ from .tools.activity_analysis import (
     get_pace_histogram,
     get_power_histogram,
     search_intervals,
+    update_activity_intervals,
 )
 from .tools.activity_messages import (
     add_activity_message,
@@ -287,6 +288,15 @@ mcp.tool(
         "openWorldHint": True,
     },
 )(get_best_efforts)
+mcp.tool(
+    name="icu_update_activity_intervals",
+    annotations={
+        "readOnlyHint": False,
+        "destructiveHint": True,
+        "idempotentHint": False,
+        "openWorldHint": True,
+    },
+)(update_activity_intervals)
 mcp.tool(
     name="icu_search_intervals",
     annotations={
