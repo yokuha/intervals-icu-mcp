@@ -353,6 +353,14 @@ async def get_best_efforts(
         "At least one of 'duration' or 'distance' is required.",
     ] = None,
     count: Annotated[int, "Number of efforts to return (default 8)"] = 8,
+    min_value: Annotated[
+        float | None,
+        "Minimum average per effort in stream units (e.g. 250 W); each effort then "
+        "expands beyond 'duration' while it stays above this value",
+    ] = None,
+    exclude_intervals: Annotated[
+        bool, "Skip parts of the activity that are already inside work intervals"
+    ] = False,
     ctx: Context | None = None,
 ) -> str:
     """Find the top-N peak efforts WITHIN a single activity for a given stream + target duration or distance.
@@ -360,6 +368,8 @@ async def get_best_efforts(
     Different from get_*_curves (which span many activities). Useful for
     "what was my best 20-min power on this ride?" or "show my top 5k
     splits in this run." Requires at least one of duration or distance.
+    With min_value it works like the web app's "Find intervals"; pass the
+    returned start_index/end_index to icu_update_activity_intervals to save them.
     """
     assert ctx is not None
     config: ICUConfig = await ctx.get_state("config")
@@ -373,7 +383,13 @@ async def get_best_efforts(
     try:
         async with ICUClient(config) as client:
             best_efforts = await client.get_best_efforts(
-                activity_id, stream=stream, duration=duration, distance=distance, count=count
+                activity_id,
+                stream=stream,
+                duration=duration,
+                distance=distance,
+                count=count,
+                min_value=min_value,
+                exclude_intervals=exclude_intervals,
             )
 
             if not best_efforts.efforts:

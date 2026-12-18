@@ -919,6 +919,8 @@ class ICUClient:
         duration: int | None = None,
         distance: float | None = None,
         count: int = 8,
+        min_value: float | None = None,
+        exclude_intervals: bool = False,
     ) -> BestEfforts:
         """Get best efforts for an activity.
 
@@ -928,6 +930,8 @@ class ICUClient:
             duration: Duration of each effort in seconds
             distance: Distance of each effort in meters
             count: Number of efforts to return (default 8)
+            min_value: Minimum average per effort; efforts expand while they stay above it
+            exclude_intervals: Skip stream portions already inside work intervals
 
         Returns:
             BestEfforts object with list of efforts
@@ -937,6 +941,10 @@ class ICUClient:
             params["duration"] = duration
         if distance is not None:
             params["distance"] = distance
+        if min_value is not None:
+            params["minValue"] = min_value
+        if exclude_intervals:
+            params["excludeIntervals"] = "true"
 
         response = await self._request(
             "GET", f"/activity/{activity_id}/best-efforts", params=params

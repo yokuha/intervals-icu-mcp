@@ -355,6 +355,25 @@ class TestGetActivityIntervals:
 
 
 class TestGetBestEfforts:
+    async def test_min_value_and_exclude_intervals_forwarded(self, mock_config, respx_mock):
+        route = respx_mock.get("/activity/a1/best-efforts").mock(
+            return_value=Response(200, json={"efforts": [{"average": 262.0, "duration": 410}]})
+        )
+
+        result = await get_best_efforts(
+            activity_id="a1",
+            duration=300,
+            min_value=250,
+            exclude_intervals=True,
+            ctx=_make_ctx(mock_config),
+        )
+
+        params = route.calls[0].request.url.params
+        assert params["minValue"] == "250"
+        assert params["excludeIntervals"] == "true"
+        # Expanded efforts can run longer than the requested duration
+        assert json.loads(result)["data"]["best_efforts"][0]["duration_seconds"] == 410
+
     async def test_success_with_duration(self, mock_config, respx_mock):
         route = respx_mock.get("/activity/a1/best-efforts").mock(
             return_value=Response(
@@ -381,6 +400,8 @@ class TestGetBestEfforts:
         assert params["duration"] == "1200"
         assert params["count"] == "5"
         assert params["stream"] == "watts"
+        assert "minValue" not in params
+        assert "excludeIntervals" not in params
 
         response = json.loads(result)
         assert response["data"]["count"] == 2

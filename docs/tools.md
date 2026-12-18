@@ -110,7 +110,7 @@ resource takes no arguments and always reflects the configured default athlete.
 | `icu_get_activity_streams`   | Get time-series data (power, HR, cadence, altitude, GPS), optionally a `start_s`/`end_s` window or names only; `left_right_balance` is the right pedal's % |
 | `icu_get_activity_window_stats`       | Per-window stats (every N min, N parts, explicit ranges): Intervals.icu interval stats (avg/NP watts, HR, decoupling, breath rate, ventilation, tidal volume) plus HR/VE/BR per watt and their drift; optional power filter, power smoothing and HR lag computed server-side. Breath rate prefers Tyme Wear, then an HRV-app custom stream (FIT field `RespirationRate`), then the recording device's estimate |
 | `icu_get_activity_intervals` | Get structured workout intervals with targets and performance |
-| `icu_get_best_efforts`       | Find peak performances across all durations in an activity    |
+| `icu_get_best_efforts`       | Find peak performances across all durations in an activity; `min_value` expands efforts while they stay above a value (like the web app's "Find intervals"), `exclude_intervals` skips existing work intervals |
 | `icu_update_activity_intervals` | Set intervals on an activity by stream index (e.g. from `icu_get_best_efforts`), merged with or replacing the existing ones; they then show in the web app |
 | `icu_search_intervals`       | Find similar intervals across activity history, optionally by number of reps (`min_reps`/`max_reps`) |
 | `icu_get_power_histogram`    | Get power distribution histogram for an activity              |
