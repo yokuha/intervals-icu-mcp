@@ -1,6 +1,5 @@
 # Enables the "Sponsor" button on the repository.
 # https://docs.github.com/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/displaying-a-sponsor-button-in-your-repository
 #
-# hhopke  - author of the original project (https://github.com/hhopke/intervals-icu-mcp)
-# yokuha  - maintainer of this fork: local changes and contributions upstream
-github: [yokuha, hhopke]
+# yokuha  - maintainer of this fork
+github: [yokuha]
