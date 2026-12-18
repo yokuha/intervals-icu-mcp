@@ -1,6 +1,6 @@
 # Tool, Resource, and Prompt Reference
 
-Complete inventory of everything the Intervals.icu MCP server exposes: up to 73 tools across 11 categories, 4 MCP Resources, and 9 MCP Prompts.
+Complete inventory of everything the Intervals.icu MCP server exposes: up to 74 tools across 11 categories, 4 MCP Resources, and 9 MCP Prompts.
 
 ## Delete Safety Mode
 
@@ -8,9 +8,9 @@ Destructive tools are gated by the optional `INTERVALS_ICU_DELETE_MODE` env var.
 
 | Mode | Registered tools | Events | Activities | Activity notes | Gear | Library workouts | Library folders | Sport settings | Custom items |
 |---|---|---|---|---|---|---|---|---|---|
-| `safe` (default) | 70 | tomorrow or later | ✗ | ✓ | ✓ | ✓ | empty only | ✗ | ✗ |
-| `full` | 73 | any date | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `none` | 64 | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| `safe` (default) | 71 | tomorrow or later | ✗ | ✓ | ✓ | ✓ | empty only | ✗ | ✗ |
+| `full` | 74 | any date | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `none` | 65 | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
 
 In `safe` mode, `icu_delete_event`, `icu_bulk_delete_events`, and `icu_delete_workout_folder` return a uniform envelope showing what was deleted and what was skipped (the folder tool also adds a `folder` summary):
 
@@ -103,7 +103,7 @@ resource takes no arguments and always reflects the configured default athlete.
 | `icu_bulk_create_manual_activities` | Create multiple manual activities with upsert on external_id |
 | `icu_update_activity_streams` | Update raw timeseries streams for an activity (JSON or CSV) |
 
-### Activity Analysis (9 tools)
+### Activity Analysis (10 tools)
 
 | Tool                     | Description                                                   |
 | ------------------------ | ------------------------------------------------------------- |
@@ -111,7 +111,8 @@ resource takes no arguments and always reflects the configured default athlete.
 | `icu_get_activity_window_stats`       | Per-window stats (every N min, N parts, explicit ranges): Intervals.icu interval stats (avg/NP watts, HR, decoupling, breath rate, ventilation, tidal volume) plus HR/VE/BR per watt and their drift; optional power filter, power smoothing and HR lag computed server-side. Breath rate prefers Tyme Wear, then an HRV-app custom stream (FIT field `RespirationRate`), then the recording device's estimate |
 | `icu_get_activity_intervals` | Get structured workout intervals with targets and performance |
 | `icu_get_best_efforts`       | Find peak performances across all durations in an activity    |
-| `icu_search_intervals`       | Find similar intervals across activity history                |
+| `icu_update_activity_intervals` | Set intervals on an activity by stream index (e.g. from `icu_get_best_efforts`), merged with or replacing the existing ones; they then show in the web app |
+| `icu_search_intervals`       | Find similar intervals across activity history, optionally by number of reps (`min_reps`/`max_reps`) |
 | `icu_get_power_histogram`    | Get power distribution histogram for an activity              |
 | `icu_get_hr_histogram`       | Get heart rate distribution histogram for an activity         |
 | `icu_get_pace_histogram`     | Get pace distribution histogram for an activity               |

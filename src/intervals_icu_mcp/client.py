@@ -785,6 +785,31 @@ class ICUClient:
         dto = IntervalsDTO(**response.json())
         return dto.icu_intervals
 
+    async def update_activity_intervals(
+        self,
+        activity_id: str,
+        intervals: list[dict[str, Any]],
+        replace_existing: bool = False,
+    ) -> list[Interval]:
+        """Set intervals on an activity.
+
+        Args:
+            activity_id: Activity ID
+            intervals: Interval dicts with start_index, end_index and optional type/label
+            replace_existing: Replace all existing intervals; otherwise merge with them
+
+        Returns:
+            The activity's intervals after the update
+        """
+        response = await self._request(
+            "PUT",
+            f"/activity/{activity_id}/intervals",
+            params={"all": str(replace_existing).lower()},
+            json=intervals,
+        )
+        dto = IntervalsDTO(**response.json())
+        return dto.icu_intervals
+
     async def get_activity_streams(
         self,
         activity_id: str,
@@ -926,6 +951,8 @@ class ICUClient:
         max_duration: int | None = None,
         min_intensity: int | None = None,
         max_intensity: int | None = None,
+        min_reps: int | None = None,
+        max_reps: int | None = None,
         limit: int = 30,
     ) -> list[dict[str, Any]]:
         """Search for intervals across activities.
@@ -937,6 +964,8 @@ class ICUClient:
             max_duration: Maximum interval duration in seconds
             min_intensity: Minimum interval intensity in percent of threshold
             max_intensity: Maximum interval intensity in percent of threshold
+            min_reps: Minimum number of matching intervals an activity must contain
+            max_reps: Maximum number of matching intervals an activity may contain
             limit: Maximum number of matching activities to return
 
         Returns:
@@ -954,6 +983,10 @@ class ICUClient:
         }
         if interval_type:
             params["type"] = interval_type
+        if min_reps is not None:
+            params["minReps"] = min_reps
+        if max_reps is not None:
+            params["maxReps"] = max_reps
 
         response = await self._request(
             "GET", f"/athlete/{athlete_id}/activities/interval-search", params=params
