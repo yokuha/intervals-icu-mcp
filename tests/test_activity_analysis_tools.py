@@ -6,11 +6,13 @@ from unittest.mock import AsyncMock, MagicMock
 from httpx import Response
 
 from intervals_icu_mcp.tools.activity_analysis import (
+    IntervalInput,
     get_activity_intervals,
     get_activity_streams,
     get_activity_window_stats,
     get_best_efforts,
     search_intervals,
+    update_activity_intervals,
 )
 
 
@@ -353,6 +355,25 @@ class TestGetActivityIntervals:
 
 
 class TestGetBestEfforts:
+    async def test_min_value_and_exclude_intervals_forwarded(self, mock_config, respx_mock):
+        route = respx_mock.get("/activity/a1/best-efforts").mock(
+            return_value=Response(200, json={"efforts": [{"average": 262.0, "duration": 410}]})
+        )
+
+        result = await get_best_efforts(
+            activity_id="a1",
+            duration=300,
+            min_value=250,
+            exclude_intervals=True,
+            ctx=_make_ctx(mock_config),
+        )
+
+        params = route.calls[0].request.url.params
+        assert params["minValue"] == "250"
+        assert params["excludeIntervals"] == "true"
+        # Expanded efforts can run longer than the requested duration
+        assert json.loads(result)["data"]["best_efforts"][0]["duration_seconds"] == 410
+
     async def test_success_with_duration(self, mock_config, respx_mock):
         route = respx_mock.get("/activity/a1/best-efforts").mock(
             return_value=Response(
@@ -379,6 +400,8 @@ class TestGetBestEfforts:
         assert params["duration"] == "1200"
         assert params["count"] == "5"
         assert params["stream"] == "watts"
+        assert "minValue" not in params
+        assert "excludeIntervals" not in params
 
         response = json.loads(result)
         assert response["data"]["count"] == 2
@@ -505,6 +528,23 @@ class TestSearchIntervals:
         assert params["maxIntensity"] == "999"
         assert params["limit"] == "30"
         assert "type" not in params
+        assert "minReps" not in params
+        assert "maxReps" not in params
+
+    async def test_rep_bounds_forwarded(self, mock_config, respx_mock):
+        """min_reps/max_reps map to the API's minReps/maxReps."""
+        route = respx_mock.get("/athlete/i123456/activities/interval-search").mock(
+            return_value=Response(200, json=[])
+        )
+
+        result = await search_intervals(min_reps=4, max_reps=6, ctx=_make_ctx(mock_config))
+
+        params = route.calls[0].request.url.params
+        assert params["minReps"] == "4"
+        assert params["maxReps"] == "6"
+        message = json.loads(result)["metadata"]["message"]
+        assert "min_reps=4" in message
+        assert "max_reps=6" in message
 
     async def test_invalid_interval_type_rejected_before_api_call(self, mock_config, respx_mock):
         """Values like WORK or Ride are not target types — fail fast, no request."""
@@ -703,6 +743,84 @@ class TestGetActivityWindowStats:
         assert filtered["streams"]["heartrate"]["mean"] == 127.5
         assert filtered["ratios"]["heartrate_per_watt"] == round(127.5 / 225, 3)
         assert data["aliases_applied"] == {"VE": "tidal_volume_min"}
+
+    async def test_filtered_precision_follows_stream_range(self, mock_config, respx_mock):
+        """Small-range streams keep 3 decimals; watts and HR stay at 1."""
+        ride = {
+            "time": [0, 1, 2],
+            "watts": [200.14, 200.26, 200.19],
+            "heartrate": [127.14, 127.26, 127.19],
+            "cadence": [84.14, 84.26, 84.19],
+            "velocity_smooth": [2.9564, 2.9712, 3.0048],
+            "dfa_a1": [0.492, 0.488, 0.501],
+            "vertical_ratio": [6.8424, 6.8512, 6.8476],
+            "GarminVerticalRatio": [6.8424, 6.8512, 6.8476],
+            "tidal_volume_min": [40.0, 41.0, 42.0],
+        }
+        respx_mock.get("/activity/a1/streams.json").mock(side_effect=_streams_route(ride))
+        respx_mock.get("/activity/a1/interval-stats").mock(
+            return_value=Response(200, json={"average_watts": 200.2, "average_heartrate": 127.2})
+        )
+        respx_mock.get("/activity/a1/power-vs-hr.json").mock(return_value=Response(404))
+
+        result = await get_activity_window_stats(
+            activity_id="a1",
+            streams=[
+                "velocity_smooth",
+                "dfa_a1",
+                "vertical_ratio",
+                "GarminVerticalRatio",
+                "cadence",
+            ],
+            ctx=_make_ctx(mock_config),
+        )
+        streams = json.loads(result)["data"]["windows"][0]["filtered"]["streams"]
+
+        # 1 decimal would collapse dfa_a1 to 0.5 and velocity_smooth to 3.0.
+        assert streams["dfa_a1"] == {
+            "mean": 0.494,
+            "median": 0.492,
+            "min": 0.488,
+            "max": 0.501,
+            "valid_s": 3,
+        }
+        assert streams["velocity_smooth"] == {
+            "mean": 2.977,
+            "median": 2.971,
+            "min": 2.956,
+            "max": 3.005,
+            "valid_s": 3,
+        }
+        ratio_stats = {
+            "mean": 6.847,
+            "median": 6.848,
+            "min": 6.842,
+            "max": 6.851,
+            "valid_s": 3,
+        }
+        assert streams["vertical_ratio"] == ratio_stats
+        assert streams["GarminVerticalRatio"] == ratio_stats
+        assert streams["watts"] == {
+            "mean": 200.2,
+            "median": 200.2,
+            "min": 200.1,
+            "max": 200.3,
+            "valid_s": 3,
+        }
+        assert streams["heartrate"] == {
+            "mean": 127.2,
+            "median": 127.2,
+            "min": 127.1,
+            "max": 127.3,
+            "valid_s": 3,
+        }
+        assert streams["cadence"] == {
+            "mean": 84.2,
+            "median": 84.2,
+            "min": 84.1,
+            "max": 84.3,
+            "valid_s": 3,
+        }
 
     async def test_power_smoothing_applies_to_filter(self, mock_config, respx_mock):
         self._mock(respx_mock)
@@ -961,3 +1079,93 @@ class TestActivityWindowStatsBreathSource:
         assert data["breath_rate_source"]["device"] == "Garmin Edge 850"
         assert "Estimated" in data["breath_rate_source"]["note"]
         assert data["windows"][0]["icu"]["avg_breath_rate"] == 18.0
+
+
+class TestUpdateActivityIntervals:
+    _RESPONSE = {
+        "id": "i42",
+        "icu_intervals": [
+            {
+                "id": 1,
+                "type": "WORK",
+                "label": "5min",
+                "start_index": 600,
+                "end_index": 900,
+                "elapsed_time": 300,
+                "average_watts": 280,
+            }
+        ],
+    }
+
+    async def test_merge_by_default(self, mock_config, respx_mock):
+        route = respx_mock.put("/activity/i42/intervals").mock(
+            return_value=Response(200, json=self._RESPONSE)
+        )
+
+        result = await update_activity_intervals(
+            activity_id="i42",
+            intervals=[IntervalInput(start_index=600, end_index=900, label="5min")],
+            ctx=_make_ctx(mock_config),
+        )
+
+        request = route.calls[0].request
+        assert request.url.params["all"] == "false"
+        assert json.loads(request.content) == [
+            {"start_index": 600, "end_index": 900, "type": "WORK", "label": "5min"}
+        ]
+        data = json.loads(result)["data"]
+        assert data["count"] == 1
+        assert data["intervals"][0] == {
+            "id": 1,
+            "type": "WORK",
+            "label": "5min",
+            "start_index": 600,
+            "end_index": 900,
+            "duration_seconds": 300,
+            "average_watts": 280,
+        }
+
+    async def test_replace_existing(self, mock_config, respx_mock):
+        route = respx_mock.put("/activity/i42/intervals").mock(
+            return_value=Response(200, json=self._RESPONSE)
+        )
+
+        result = await update_activity_intervals(
+            activity_id="i42",
+            intervals=[IntervalInput(start_index=600, end_index=900)],
+            replace_existing=True,
+            ctx=_make_ctx(mock_config),
+        )
+
+        assert route.calls[0].request.url.params["all"] == "true"
+        assert "Replaced" in json.loads(result)["metadata"]["message"]
+
+    async def test_end_before_start_rejected_before_api_call(self, mock_config, respx_mock):
+        route = respx_mock.put("/activity/i42/intervals").mock(
+            return_value=Response(200, json=self._RESPONSE)
+        )
+
+        result = await update_activity_intervals(
+            activity_id="i42",
+            intervals=[IntervalInput(start_index=900, end_index=600)],
+            ctx=_make_ctx(mock_config),
+        )
+
+        assert json.loads(result)["error"]["type"] == "validation_error"
+        assert not route.called
+
+    async def test_empty_list_rejected(self, mock_config):
+        result = await update_activity_intervals(
+            activity_id="i42", intervals=[], ctx=_make_ctx(mock_config)
+        )
+        assert json.loads(result)["error"]["type"] == "validation_error"
+
+    async def test_api_error(self, mock_config, respx_mock):
+        respx_mock.put("/activity/i42/intervals").mock(return_value=Response(404))
+
+        result = await update_activity_intervals(
+            activity_id="i42",
+            intervals=[IntervalInput(start_index=0, end_index=60)],
+            ctx=_make_ctx(mock_config),
+        )
+        assert json.loads(result)["error"]["type"] == "api_error"

@@ -1,6 +1,7 @@
 """Intervals.icu MCP Server - FastMCP entry point."""
 
 import argparse
+import importlib.metadata
 import sys
 from typing import Any
 
@@ -12,8 +13,17 @@ from starlette.responses import JSONResponse
 # Load environment variables
 load_dotenv()
 
+
+def _package_version() -> str | None:
+    """Return the installed package version, or None so FastMCP keeps its default."""
+    try:
+        return importlib.metadata.version("intervals-icu-mcp")
+    except importlib.metadata.PackageNotFoundError:
+        return None
+
+
 # Initialize FastMCP server
-mcp = FastMCP("intervals_icu_mcp")
+mcp = FastMCP("intervals_icu_mcp", version=_package_version())
 
 
 @mcp.custom_route("/health", methods=["GET"], include_in_schema=False)
@@ -59,6 +69,7 @@ from .tools.activity_analysis import (
     get_pace_histogram,
     get_power_histogram,
     search_intervals,
+    update_activity_intervals,
 )
 from .tools.activity_messages import (
     add_activity_message,
@@ -277,6 +288,15 @@ mcp.tool(
         "openWorldHint": True,
     },
 )(get_best_efforts)
+mcp.tool(
+    name="icu_update_activity_intervals",
+    annotations={
+        "readOnlyHint": False,
+        "destructiveHint": True,
+        "idempotentHint": False,
+        "openWorldHint": True,
+    },
+)(update_activity_intervals)
 mcp.tool(
     name="icu_search_intervals",
     annotations={

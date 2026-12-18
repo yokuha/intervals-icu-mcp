@@ -6,6 +6,7 @@ actually serves MCP requests correctly over both the in-memory transport and
 the HTTP (streamable-http) transport exposed by `--transport http`.
 """
 
+import importlib.metadata
 import json
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -31,11 +32,11 @@ class TestInMemoryTransport:
             assert client.is_connected()
 
     async def test_all_default_mode_tools_registered(self):
-        """Default delete_mode=safe registers 70 tools (3 destructive tools gated)."""
+        """Default delete_mode=safe registers 71 tools (3 destructive tools gated)."""
         async with Client(mcp) as client:
             tools = await client.list_tools()
             names = {t.name for t in tools}
-            assert len(names) == 70
+            assert len(names) == 71
             # Spot-check tools from different modules / tiers
             assert "icu_get_recent_activities" in names
             assert "icu_get_athlete_profile" in names
@@ -210,7 +211,9 @@ class TestHTTPTransport:
                 assert init_resp.status_code == 200
                 init_body_text = (await init_resp.aread()).decode()
                 init_payload = self._parse_sse_response(init_body_text)
-                assert init_payload["result"]["serverInfo"]["name"] == "intervals_icu_mcp"
+                server_info = init_payload["result"]["serverInfo"]
+                assert server_info["name"] == "intervals_icu_mcp"
+                assert server_info["version"] == importlib.metadata.version("intervals-icu-mcp")
                 session_id = init_resp.headers.get("mcp-session-id")
                 assert session_id, "Server did not issue a session id"
 
@@ -238,5 +241,5 @@ class TestHTTPTransport:
                 tools_body = (await tools_resp.aread()).decode()
                 tools_payload = self._parse_sse_response(tools_body)
                 tool_names = {t["name"] for t in tools_payload["result"]["tools"]}
-                assert len(tool_names) == 70  # safe mode default
+                assert len(tool_names) == 71  # safe mode default
                 assert "icu_get_recent_activities" in tool_names
