@@ -1,7 +1,7 @@
 """Activity-related tools for Intervals.icu MCP server."""
 
 from datetime import datetime, timedelta
-from typing import Annotated, Any
+from typing import Annotated, Any, cast
 
 from fastmcp import Context
 
@@ -10,6 +10,7 @@ from ..client import ICUAPIError, ICUClient
 from ..response_builder import ResponseBuilder
 from ._intensity import intensity_factor
 from ._strava import strava_limitation_note
+from ._strength import StrengthInput, strength_block, strength_payload
 from ._weather import weather_block
 
 
@@ -158,7 +159,7 @@ async def get_activity_details(
     activity_id: Annotated[str, "Activity ID to fetch"],
     ctx: Context | None = None,
 ) -> str:
-    """Fetch the headline SUMMARY of one activity — name, sport, date, distance, duration, training load, weather, plus all top-level metrics in a single JSON blob.
+    """Fetch the headline SUMMARY of one activity — name, sport, date, distance, duration, training load, weather, strength sets, plus all top-level metrics in a single JSON blob.
 
     Use for "how was my ride?", "tell me about activity X". For lap-by-lap or
     per-interval breakdown use icu_get_activity_intervals; for second-by-second
@@ -270,6 +271,12 @@ async def get_activity_details(
             weather = weather_block(activity)
             if weather:
                 activity_data["weather"] = weather
+
+            strength = strength_block(activity.strength)
+            if strength:
+                activity_data["strength"] = strength
+            if activity.kg_lifted:
+                activity_data["kg_lifted"] = activity.kg_lifted
 
             # Other info
             other_info: dict[str, Any] = {}
@@ -399,6 +406,11 @@ async def update_activity(
     ] = None,
     race: Annotated[bool | None, "Mark as race"] = None,
     tags: Annotated[list[str] | None, "Tags; replaces the existing tag list"] = None,
+    strength: Annotated[
+        StrengthInput | None,
+        "Strength exercises and sets (shown like a Hevy session, with muscle chart); "
+        "replaces the exercises already on the activity, so send the full list",
+    ] = None,
     fields: Annotated[
         dict[str, Any] | None,
         "Any other writable Activity API field, sent as-is (e.g. {'icu_ignore_hr': true}). "
@@ -450,6 +462,8 @@ async def update_activity(
             activity_data["race"] = race
         if tags is not None:
             activity_data["tags"] = tags
+        if strength is not None:
+            activity_data["strength"] = strength_payload(strength)
 
         # Validate after merging `fields`, so both input paths are checked the same way.
         if "sub_type" in activity_data:
@@ -507,6 +521,14 @@ async def update_activity(
                 result_data["race"] = activity.race
             if activity.tags is not None:
                 result_data["tags"] = activity.tags
+            if strength is not None:
+                exercises: list[dict[str, Any]] = (activity.strength or {}).get("exercises") or []
+                result_data["strength"] = {
+                    "exercises": len(exercises),
+                    "sets": sum(len(e.get("sets") or []) for e in exercises),
+                }
+                if activity.kg_lifted is not None:
+                    result_data["kg_lifted"] = activity.kg_lifted
 
             return ResponseBuilder.build_response(
                 data=result_data,
@@ -942,7 +964,8 @@ async def bulk_create_manual_activities(
 
     Existing activities with a matching external_id (set by the same
     OAuth app) are updated; activities without an external_id are always
-    created new.
+    created new. An activity may carry `strength` (exercises and sets, same
+    shape as icu_update_activity's `strength`); it is validated before sending.
     """
     assert ctx is not None
     config: ICUConfig = await ctx.get_state("config")
@@ -966,6 +989,22 @@ async def bulk_create_manual_activities(
     from typing import Any
 
     activities_list: list[dict[str, Any]] = activities  # type: ignore[assignment]
+
+    from pydantic import ValidationError
+
+    items: list[Any] = activities_list  # JSON input: entries need not be objects
+    for i, raw in enumerate(items):
+        if not isinstance(raw, dict):
+            continue
+        item = cast(dict[str, Any], raw)
+        if item.get("strength") is not None:
+            try:
+                item["strength"] = strength_payload(StrengthInput.model_validate(item["strength"]))
+            except ValidationError as e:
+                return ResponseBuilder.build_error_response(
+                    f"Activity {i}: invalid strength: {e}",
+                    error_type="validation_error",
+                )
 
     try:
         async with ICUClient(config) as client:
