@@ -322,6 +322,10 @@ class Activity(ActivitySummary):
     analyzed: str | None = None
     # Chat that holds the activity's notes/comments; None until the first message.
     icu_chat_id: int | None = None
+    # Strength exercises and sets (the format Hevy syncs in); raw so that new API
+    # enum values never break reading an activity. kg_lifted is derived from them.
+    strength: dict[str, Any] | None = None
+    kg_lifted: float | None = None
     # Open-Meteo weather, present when has_weather is true (supporter feature)
     has_weather: bool | None = None
     average_weather_temp: float | None = None
