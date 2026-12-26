@@ -12,6 +12,17 @@ MCP (Model Context Protocol) server for Intervals.icu — provides up to 74 tool
 - **Validation**: Pydantic v2
 - **Auth**: pydantic-settings + `.env`
 
+## Fork Status
+
+This repository (`yokuha/intervals-icu-mcp`) is an independent fork. Upstream (`hhopke/intervals-icu-mcp`) announced its retirement in hhopke/intervals-icu-mcp#214 (2026-11-22) and is archived. **Ignore upstream completely:** do not fetch from it, compare against it, merge from it, or open PRs or issues there. `main` of this fork is the only base.
+
+Workflow for a change:
+1. Work on a feature branch off `main`.
+2. Run `make can-release`, then the maintainer tests the change locally (Claude Desktop's local connector).
+3. After the maintainer's OK, merge the branch into `main` locally (a merge commit is fine) and push `main`.
+4. Deploying is the maintainer's job: they merge `main` into `deploy` and push it, which redeploys the VPS (see `deploy/README.md`). Never push `deploy`.
+5. Releases bundle what has landed on `main` (see Releases).
+
 ## Development Commands
 
 ```bash
@@ -100,43 +111,33 @@ The following skills are available in `.claude/skills/`:
 | `/commit` | Analyze changes and create conventional commits |
 | `/add-tool` | Step-by-step workflow for adding new MCP tools |
 | `/release-check` | Run pre-release verification and summarize results |
-| `/release-write` | Preview the next version and generated notes, then dispatch the release workflow |
+| `/release-write` | Preview the next version and notes, then dispatch the release workflow (see Releases) |
 
 ## Verification
 
 **Always run `make can-release` before finishing any feature work.** This runs the full test and lint suite, matching what CI checks on every push.
 
-## Merging PRs
+## Merging
 
-PRs are **squash-merged only** (repo setting: commit title from `PR_TITLE`, body `BLANK`). The PR title becomes the single `main` commit subject with ` (#N)` appended — write PR titles as single-line conventional commits (≤ ~70 chars), and edit non-conforming community PR titles before merging. The title sets the version bump and is the raw input for the release notes (see Releases), so check the type (`feat` vs `fix`) and the `!` marker before merging.
+Feature branches are merged into `main` locally; a PR is not required. If a PR on this fork is used, give it a single-line conventional-commit title (≤ ~70 chars), since `pr-title.yml` checks it. Write commit subjects as conventional commits as well.
 
 ## Releases
 
-Releases are **cut on demand** (no fixed schedule) as a **draft first**: the workflow creates a draft GitHub Release, the notes are written into it, and the maintainer publishes it. `CHANGELOG.md` is **frozen at 5.8.0** and kept for history — never add entries to it; release notes live only in GitHub Releases. Because squash merges make each PR title the `main` commit subject, the PR title is the version-bump input, so getting the type right at merge time matters. `pr-title.yml` fails PRs whose title isn't a conventional commit.
+Releases are cut **about four times a year**, on demand, and published to **PyPI as `intervals-icu-mcp-yokuha`** and to the MCP Registry as `io.github.yokuha/intervals-icu-mcp`. There is **no Docker image**. The PyPI name `intervals-icu-mcp` and the tags up to `v5.10.0` belong to upstream; this fork's first release is **`v0.9.0`**. Until the maintainer has set up the PyPI project and trusted publishing for this repo, do not dispatch `publish.yml`.
 
-Version bump, highest wins across everything merged since the last tag (`.github/scripts/next_version.py`):
-- `type!:` / `type(scope)!:` (or a `BREAKING CHANGE:` footer, which squash merges drop, so use `!`) → **major**
-- `feat` → **minor**
-- anything else → **patch**
+To cut a release (`/release-write` drives it):
+1. **Dispatch** — Actions → Publish Release → Run workflow on `main` (`gh workflow run publish.yml --ref main`, with `-f version=X.Y.Z` for the first release and for 1.0.0). `.github/scripts/next_version.py` computes the version from the commit subjects since the last tag, the tests run, and a **draft** Release is created. Nothing is tagged or published yet.
+2. **Publish** — the maintainer edits the notes and publishes the draft (a person's publish; a `GITHUB_TOKEN` publish triggers nothing). That creates the tag and runs the `pypi`, `mcp-registry` and `verify` jobs. Never publish a draft without the maintainer's explicit go-ahead.
 
-To cut a release, use `/release-write`. It previews the bump, dispatches the workflow, writes the notes into the draft, and hands the draft over. The two steps:
-1. **Dispatch** — Actions → Publish Release → Run workflow on `main` (or `gh workflow run publish.yml --ref main`, optionally `-f version=X.Y.Z`). `publish.yml` fails fast in `preflight` (requires `main`, checks the `server.json` description length, computes the version), runs the test suite, then `draft-release` creates a **draft** Release `vX.Y.Z` pinned to the tested commit, with generated PR-title notes as a placeholder. It refuses if a draft already exists. No tag, nothing published.
-2. **Publish** — the maintainer edits the notes (user-facing, 5.8.0 CHANGELOG style: follow-up PRs folded in, chores left out, contributors credited) and publishes the draft. That creates the tag and fires `release: published`, which runs `pypi` and `mcp-registry`, then `verify` (polls both for the version and smoke-tests a clean install). It must be a person's publish (UI or `gh release edit --draft=false` under the maintainer's login); a `GITHUB_TOKEN` publish triggers nothing. Never publish a draft without the maintainer's explicit go-ahead.
+The package version comes from the git tag via `hatch-vcs`. `CHANGELOG.md` is frozen at 5.8.0 and kept for history; release notes live in GitHub Releases.
 
-Other release automation:
-- Package version comes from the git tag via `hatch-vcs` (no `pyproject.toml` bump needed, no release commit)
-- `publish.yml` syncs `server.json` version from the tag; a Release created by hand in the GitHub UI still publishes via its `release: published` trigger
-- `release.yml` builds and pushes the Docker image on every push to `main`
+Versioning follows SemVer, read from the conventional-commit subjects (so get the type right): `feat` → minor, anything else → patch, a breaking change (`type!:`) → **major from 1.0.0 on, minor below 1.0.0**. Breaking: removing or renaming a tool or tool parameter, changing config env var semantics, changing which tools register by default, or removing information from a response. Response-shape changes that keep the information (key renames, restructuring, added fields) are `feat`, since LLMs read MCP responses dynamically.
 
-Follow SemVer with the narrowed contract defined in CONTRIBUTING.md ("Versioning and release notes"). **Major** (breaking — title needs `!`): removing or renaming a tool or tool parameter, changing config env var semantics, changing which tools register by default, or removing information from a response. **Minor** (`feat`): response-shape changes that preserve the information (key renames, restructuring, added fields) — MCP responses are read dynamically by LLMs, not parsed by typed clients; retitle a `fix` that changes response shape to `feat`. Releases ≤ 4.0.0 predate this policy and treated any response-shape change as breaking.
+### Breaking changes
 
-### Deferred breaking changes (batch into the next major)
+Breaking changes are **not collected or deferred**: implement them when needed, after the maintainer agrees, and mark them with `!`. Still prefer a non-breaking fix when one exists (add fields, or accept aliases, e.g. `icu_bulk_create_events` accepts `event_type` as an alias for the API's `type`). Known breaking cleanups worth doing:
 
-**Prefer non-breaking fixes and ship them continuously** — add fields, or accept aliases (e.g. `icu_bulk_create_events` accepts `event_type` as an alias for the API's `type`). Most interface inconsistencies can be fixed this way; don't defer a fix that can be non-breaking. Only when a change *must* break the contract (renaming/removing a tool or parameter with no alias path, dropping an accepted alias, changing env-var semantics or default registration) do we **defer it and batch all such changes into one planned major** — so consumers migrate once and the cleaned-up interface is designed holistically, not dribbled out across majors.
-
-Running list of deferred breaking cleanups (do together in the next major; keep this list current as more are found):
-
-- Rename `icu_get_upcoming_workouts` → `icu_get_upcoming_workout_events`, and its response key `workouts` → `events`. The tool returns dated **calendar events** of category `WORKOUT`, but its name reads as workout-library content, and the collision got sharper once the library gained `icu_create_workout` / `icu_update_workout` / `icu_delete_workout` (which take a library `workout_id`, not the event ID this tool returns). The description was sharpened in #132 as the non-breaking stopgap; the rename itself needs a major.
+- Rename `icu_get_upcoming_workouts` → `icu_get_upcoming_workout_events`, and its response key `workouts` → `events`. The tool returns dated **calendar events** of category `WORKOUT`, but its name reads as workout-library content, and the collision got sharper once the library gained `icu_create_workout` / `icu_update_workout` / `icu_delete_workout` (which take a library `workout_id`, not the event ID this tool returns).
 
 ## Important Files
 
@@ -145,6 +146,6 @@ Running list of deferred breaking cleanups (do together in the next major; keep 
 - `openapi-spec.json` — Intervals.icu API specification. Kept up to date automatically via `.github/workflows/update-openapi.yml` (or run `curl -s https://intervals.icu/api/v1/docs > openapi-spec.json` to update locally).
 - `uv.lock` — Locked dependencies (commit this)
 - `.github/workflows/test.yml` — CI tests
-- `.github/workflows/release.yml` — Docker release automation
-- `.github/workflows/publish.yml` — Cut a release on demand: dispatch creates a draft (version from PR titles); publishing it releases to PyPI + MCP Registry
+- `.github/workflows/publish.yml` — Cut a release on demand: dispatch creates a draft; publishing it releases to PyPI + MCP Registry
+- `deploy/` — VPS deployment from the `deploy` branch
 - `.github/workflows/pr-title.yml` — Enforces conventional-commit PR titles

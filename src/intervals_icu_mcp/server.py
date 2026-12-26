@@ -17,7 +17,7 @@ load_dotenv()
 def _package_version() -> str | None:
     """Return the installed package version, or None so FastMCP keeps its default."""
     try:
-        return importlib.metadata.version("intervals-icu-mcp")
+        return importlib.metadata.version("intervals-icu-mcp-yokuha")
     except importlib.metadata.PackageNotFoundError:
         return None
 

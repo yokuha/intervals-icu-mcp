@@ -213,7 +213,7 @@ class TestHTTPTransport:
                 init_payload = self._parse_sse_response(init_body_text)
                 server_info = init_payload["result"]["serverInfo"]
                 assert server_info["name"] == "intervals_icu_mcp"
-                assert server_info["version"] == importlib.metadata.version("intervals-icu-mcp")
+                assert server_info["version"] == importlib.metadata.version("intervals-icu-mcp-yokuha")
                 session_id = init_resp.headers.get("mcp-session-id")
                 assert session_id, "Server did not issue a session id"
 
