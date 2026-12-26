@@ -40,6 +40,9 @@ def test_bump_for(subject: str, body: str, expected: str) -> None:
         ("v5.8.3", "minor", "5.9.0"),
         ("v5.8.3", "major", "6.0.0"),
         ("5.8.0", "patch", "5.8.1"),
+        ("v0.9.0", "patch", "0.9.1"),
+        ("v0.9.3", "minor", "0.10.0"),
+        ("v0.9.3", "major", "0.10.0"),
     ],
 )
 def test_apply_bump(version: str, bump: str, expected: str) -> None:

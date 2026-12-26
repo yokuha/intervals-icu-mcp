@@ -9,6 +9,10 @@ conventional-commit type in that title sets the bump:
 - ``feat`` -> minor
 - anything else (fix, docs, chore, a non-conforming title, ...) -> patch
 
+Below 1.0.0 a breaking change bumps the minor version instead of the major one (SemVer
+allows breaking changes in any 0.x release); going to 1.0.0 needs an explicit --version.
+The first release has no previous tag and also needs --version.
+
 Usage:
     python .github/scripts/next_version.py [--version X.Y.Z]
 
@@ -54,6 +58,8 @@ def parse_version(text: str) -> tuple[int, int, int]:
 
 def apply_bump(version: str, bump: str) -> str:
     major, minor, patch = parse_version(version)
+    if bump == "major" and major == 0:
+        bump = "minor"
     if bump == "major":
         return f"{major + 1}.0.0"
     if bump == "minor":
@@ -84,27 +90,38 @@ def main() -> int:
     parser.add_argument("--version", default="", help="explicit X.Y.Z override")
     args = parser.parse_args()
 
-    previous_tag = _git("describe", "--tags", "--abbrev=0", "--match", "v[0-9]*").strip()
-    commits = _commits_since(previous_tag)
-    if not commits:
-        print(f"Nothing to release: no commits since {previous_tag}.", file=sys.stderr)
-        return 1
+    try:
+        previous_tag = _git("describe", "--tags", "--abbrev=0", "--match", "v[0-9]*").strip()
+    except subprocess.CalledProcessError:
+        previous_tag = ""
 
-    for subject, body in commits:
-        if not (TITLE_RE.match(subject) or REVERT_RE.match(subject)):
-            print(f"warning: not a conventional title, counted as patch: {subject}", file=sys.stderr)
-        print(f"  {bump_for(subject, body):5}  {subject}", file=sys.stderr)
+    if previous_tag:
+        commits = _commits_since(previous_tag)
+        if not commits:
+            print(f"Nothing to release: no commits since {previous_tag}.", file=sys.stderr)
+            return 1
+        for subject, body in commits:
+            if not (TITLE_RE.match(subject) or REVERT_RE.match(subject)):
+                print(
+                    f"warning: not a conventional title, counted as patch: {subject}",
+                    file=sys.stderr,
+                )
+            print(f"  {bump_for(subject, body):5}  {subject}", file=sys.stderr)
+    elif not args.version:
+        print("No previous release tag: pass --version for the first release.", file=sys.stderr)
+        return 1
 
     if args.version:
         version = args.version.strip().removeprefix("v")
         try:
-            if parse_version(version) <= parse_version(previous_tag):
+            parse_version(version)
+            if previous_tag and parse_version(version) <= parse_version(previous_tag):
                 print(f"{version} is not newer than {previous_tag}.", file=sys.stderr)
                 return 1
         except ValueError as exc:
             print(str(exc), file=sys.stderr)
             return 1
-        print(f"Override: {previous_tag} -> v{version}", file=sys.stderr)
+        print(f"Override: {previous_tag or '(no tag)'} -> v{version}", file=sys.stderr)
     else:
         bump = highest_bump(commits)
         version = apply_bump(previous_tag, bump)

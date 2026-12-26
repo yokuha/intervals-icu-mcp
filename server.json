@@ -10,7 +10,7 @@
   "packages": [
     {
       "registryType": "pypi",
-      "identifier": "intervals-icu-mcp",
+      "identifier": "intervals-icu-mcp-yokuha",
       "version": "0.0.0",
       "transport": {
         "type": "stdio"

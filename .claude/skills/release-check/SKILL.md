@@ -27,7 +27,7 @@ allowed-tools: Bash(make can-release), Bash(make test:*), Bash(make lint:*)
    - any non-conventional subject (it counts as a patch);
    - any commit whose type looks wrong for what it did: a user-facing addition or a
      response-shape change titled `fix`/`chore` (should be `feat`), or a breaking change
-     per CLAUDE.md with no `!` (would ship as minor/patch instead of major). Check the PR
+     per CLAUDE.md with no `!` (would ship without the breaking bump). Check the PR
      (`gh pr view N`, N from the ` (#N)` suffix) when the subject alone is ambiguous.
 
    Titles can't be changed after merge. Fix a wrong bump by passing `-f version=X.Y.Z`
