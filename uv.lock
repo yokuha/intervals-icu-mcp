@@ -708,7 +708,7 @@ wheels = [
 ]
 
 [[package]]
-name = "intervals-icu-mcp"
+name = "intervals-icu-mcp-yokuha"
 source = { editable = "." }
 dependencies = [
     { name = "cryptography", marker = "platform_machine == 'x86_64' and sys_platform == 'darwin'" },

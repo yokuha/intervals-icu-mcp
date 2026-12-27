@@ -104,13 +104,15 @@ jobs:
           TAG: ${{ needs.preflight.outputs.tag }}
           PREVIOUS_TAG: ${{ needs.preflight.outputs.previous_tag }}
         run: |
+          START=()
+          if [ -n "$PREVIOUS_TAG" ]; then START=(--notes-start-tag "$PREVIOUS_TAG"); fi
           URL=$(gh release create "$TAG" \
             --repo "$GITHUB_REPOSITORY" \
             --draft \
             --target "$GITHUB_SHA" \
             --title "$TAG" \
             --generate-notes \
-            --notes-start-tag "$PREVIOUS_TAG")
+            "${START[@]}")
           {
             echo "### Draft $TAG created"
             echo
@@ -189,8 +191,8 @@ jobs:
         run: |
           set -euo pipefail
           VERSION="${TAG#v}"
-          PYPI="https://pypi.org/pypi/intervals-icu-mcp/${VERSION}/json"
-          REGISTRY="https://registry.modelcontextprotocol.io/v0/servers/io.github.hhopke%2Fintervals-icu-mcp/versions/${VERSION}"
+          PYPI="https://pypi.org/pypi/intervals-icu-mcp-yokuha/${VERSION}/json"
+          REGISTRY="https://registry.modelcontextprotocol.io/v0/servers/io.github.yokuha%2Fintervals-icu-mcp/versions/${VERSION}"
           for attempt in $(seq 1 12); do
             if curl -fsS -o /dev/null "$PYPI" && curl -fsS -o /dev/null "$REGISTRY"; then
               echo "PyPI and MCP Registry both serve ${VERSION}"
@@ -210,10 +212,10 @@ jobs:
           # The simple index installers read can lag the JSON API polled above, so retry.
           # No credentials in the environment: the server must import without them.
           for attempt in 1 2 3; do
-            if uvx --no-cache --from "intervals-icu-mcp==${VERSION}" python -I -c "
+            if uvx --no-cache --from "intervals-icu-mcp-yokuha==${VERSION}" python -I -c "
           import importlib.metadata as m
           import intervals_icu_mcp.server as s
-          assert m.version('intervals-icu-mcp') == '${VERSION}', m.version('intervals-icu-mcp')
+          assert m.version('intervals-icu-mcp-yokuha') == '${VERSION}', m.version('intervals-icu-mcp-yokuha')
           assert callable(s.main)
           print('installed and imported', '${VERSION}')
           "; then
@@ -222,5 +224,5 @@ jobs:
             echo "Attempt ${attempt}/3: install or import failed, retrying in 20s"
             sleep 20
           done
-          echo "::error::Clean install of intervals-icu-mcp==${VERSION} failed after 3 attempts"
+          echo "::error::Clean install of intervals-icu-mcp-yokuha==${VERSION} failed after 3 attempts"
           exit 1

@@ -1,5 +1,5 @@
 [project]
-name = "intervals-icu-mcp"
+name = "intervals-icu-mcp-yokuha"
 dynamic = ["version"]
 description = "Model Context Protocol server for Intervals.icu — access training data, wellness metrics, and performance analysis from Claude, ChatGPT, and other LLMs."
 readme = "README.md"
@@ -51,11 +51,12 @@ dependencies = [
 Homepage = "https://github.com/yokuha/intervals-icu-mcp"
 Repository = "https://github.com/yokuha/intervals-icu-mcp"
 Documentation = "https://github.com/yokuha/intervals-icu-mcp/blob/main/docs/tools.md"
-Issues = "https://github.com/hhopke/intervals-icu-mcp/issues"
+Issues = "https://github.com/yokuha/intervals-icu-mcp/issues"
 Changelog = "https://github.com/yokuha/intervals-icu-mcp/blob/main/CHANGELOG.md"
 
 [project.scripts]
 intervals-icu-mcp = "intervals_icu_mcp.server:main"
+intervals-icu-mcp-yokuha = "intervals_icu_mcp.server:main"
 intervals-icu-mcp-auth = "intervals_icu_mcp.scripts.setup_auth:main"
 
 [build-system]
@@ -64,6 +65,9 @@ build-backend = "hatchling.build"
 
 [tool.hatch.version]
 source = "vcs"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/intervals_icu_mcp"]
 
 [dependency-groups]
 dev = [
