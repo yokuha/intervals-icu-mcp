@@ -1,6 +1,8 @@
 # DFA a1 aus RR-Daten als intervals.icu-Custom-Stream – Übergabe
 
-Stand: 2026-12-25 (Claudi)
+Stand: 2026-12-27 (Claudi)
+
+**Überholt:** Die Berechnung läuft nicht mehr als Custom-Stream-Script, sondern in Python (`src/intervals_icu_mcp/dfa.py`). Seit 2026-12-27 sind die Scripts aus den drei Streams 1383233, 1383549 und 1380365 entfernt; sie sind Platzhalter für hochgeladene Werte und heißen jetzt `RRDFAa1`, `RRDFAa1SD` und `RRartifacts`. Der Plot 1383178 nutzt die neuen Codes. Erster Upload: i228086382 (2026-12-26). Der Rest dieses Dokuments beschreibt den alten Ansatz.
 
 ## Ziel
 
@@ -96,12 +98,6 @@ Beobachtungen:
 
 ## Dateien
 
-- `dfa_a1_rr.template.js`: Vorlage mit Platzhaltern `__OUT__` ('a' | 'sd') und `__STEP__` (1 | 5).
-- `DFAa1RR.js`, `DFAa1RRsd.js`: die deployten Scripts (lean3).
-- `run.js`: lokaler Harness, der `icu.streams` nachbildet.
-  ```
-  node --jitless run.js DFAa1RR.js testdata/i226975560_time_hrv.json out.json
-  ```
-- `testdata/` (**nur lokal, per `.gitignore` ausgeschlossen**: das Repo ist öffentlich, persönliche RR-Daten gehören nicht hinein):
-  - `i226975560_time_hrv.json`: `time` + `hrv` der Fahrt vom 2026-12-23, z. B. über die intervals.icu-API (`/activity/{id}/streams?types=time,hrv`) holen.
-  - `expected_*.json`: erwartete Ausgaben (lean3) für diese Fahrt.
+- `RRArtefacts.js`: das bisherige Artefakt-Script (einzige Kopie, steht nicht im Forum).
+- Die a1- und SD-Scripts (lean3) sind gelöscht: Der Code steht im Forumsfaden (SD: `OUT = 'sd'`, `STEP = 5`) und in der Git-Historie (Commit `1139f7e`).
+- `testdata/` bleibt per `.gitignore` ausgeschlossen: Das Repo ist öffentlich, persönliche RR-Daten gehören nicht hinein.

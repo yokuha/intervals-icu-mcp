@@ -16,6 +16,7 @@ from ..auth import ICUConfig
 from ..client import ICUAPIError, ICUClient
 from ..models import ActivityStream
 from ..response_builder import ResponseBuilder
+from ._rr_dfa import A1_STREAM, SD_STREAM, ensure_rr_dfa
 from ._strava import fetch_strava_limitation_note
 
 
@@ -95,7 +96,9 @@ async def get_activity_streams(
 
     try:
         async with ICUClient(config) as client:
+            rr_dfa = await ensure_rr_dfa(client, config, activity_id)
             stream_list, _ = await _fetch_streams_tolerant(client, activity_id, streams)
+            stream_list = [*stream_list, *rr_dfa.unsaved_for(streams)]
 
             if not stream_list:
                 analysis: dict[str, Any] = {}
@@ -144,6 +147,8 @@ async def get_activity_streams(
                 }
                 if aliases_applied:
                     names_data["aliases_applied"] = aliases_applied
+                if rr_dfa.info:
+                    names_data["rr_dfa"] = rr_dfa.info
                 return ResponseBuilder.build_response(
                     data=names_data, query_type="activity_streams"
                 )
@@ -194,6 +199,8 @@ async def get_activity_streams(
                 }
             if aliases_applied:
                 result_data["aliases_applied"] = aliases_applied
+            if rr_dfa.info:
+                result_data["rr_dfa"] = rr_dfa.info
             missing = [n for n in streams or [] if n not in available_streams]
             if missing:
                 result_data["missing_streams"] = missing
@@ -240,6 +247,7 @@ async def get_activity_intervals(
 
     try:
         async with ICUClient(config) as client:
+            rr_dfa = await ensure_rr_dfa(client, config, activity_id)
             intervals = await client.get_activity_intervals(activity_id)
 
             if not intervals:
@@ -318,11 +326,13 @@ async def get_activity_intervals(
                 if total_work_time:
                     summary["total_work_time_seconds"] = total_work_time
 
-            result_data = {
+            result_data: dict[str, Any] = {
                 "activity_id": activity_id,
                 "intervals": intervals_data,
                 "summary": summary,
             }
+            if rr_dfa.info:
+                result_data["rr_dfa"] = rr_dfa.info
 
             return ResponseBuilder.build_response(
                 data=result_data,
@@ -1042,6 +1052,8 @@ _FILTERED_STREAM_DECIMALS: dict[str, int] = {
     "velocity_smooth": 3,
     "dfa_a1": 3,
     "vertical_ratio": 3,
+    A1_STREAM: 3,
+    SD_STREAM: 3,
 }
 _DEFAULT_FILTERED_DECIMALS = 1
 
@@ -1276,7 +1288,9 @@ async def get_activity_window_stats(
 
     try:
         async with ICUClient(config) as client:
+            rr_dfa = await ensure_rr_dfa(client, config, activity_id)
             stream_list, _ = await _fetch_streams_tolerant(client, activity_id, wanted)
+            stream_list = [*stream_list, *rr_dfa.unsaved_for(wanted)]
             data: dict[str, list[Any]] = {}
             for s in stream_list:
                 stream_data: Any = s.data
@@ -1463,6 +1477,8 @@ async def get_activity_window_stats(
             }
             if aliases_applied:
                 result_data["aliases_applied"] = aliases_applied
+            if rr_dfa.info:
+                result_data["rr_dfa"] = rr_dfa.info
             if breath_source == "tyme":
                 result_data["breath_rate_source"] = {"source": "tyme", "measured": True}
             elif breath_source == "hrv_app":
