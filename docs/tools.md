@@ -54,7 +54,7 @@ Set the mode in your client config alongside the credentials:
 
 ## Automatic DFA a1
 
-With `INTERVALS_ICU_AUTO_DFA=true` (default `false`), opening a single activity that has RR intervals (the `hrv` stream) but no DFA a1 streams computes three streams and uploads them. This happens in `icu_get_activity_details`, `icu_get_activity_streams`, `icu_get_activity_intervals` and `icu_get_activity_window_stats`; lists and searches never trigger it.
+If you have created the three custom streams below in Intervals.icu, opening one of your activities that has RR intervals (the `hrv` stream) but none of these streams computes and uploads them. Creating the streams is the switch: without them, nothing is computed or written. This happens in `icu_get_activity_details`, `icu_get_activity_streams`, `icu_get_activity_intervals` and `icu_get_activity_window_stats`; lists and searches never trigger it.
 
 | Stream code | Content |
 |---|---|
@@ -62,11 +62,11 @@ With `INTERVALS_ICU_AUTO_DFA=true` (default `false`), opening a single activity 
 | `RRDFAa1SD` | Its standard deviation (block jackknife) |
 | `RRartifacts` | Share of missing or artifact beats in that window, in %; above 5 % a1 and SD stay empty |
 
-**Setup:** create a custom activity stream with each of these codes in Intervals.icu, without a script. Uploading streams requires an Intervals.icu supporter subscription.
+**Setup:** create a custom activity stream with each of these three codes in Intervals.icu, without a script. To turn the feature off, delete or rename one of them. Uploading streams requires an Intervals.icu supporter subscription.
 
 The four tools report the outcome in `rr_dfa`: `uploaded` (with averages), `available` (already there), `computed_not_uploaded` (the values are still used in this answer) or `failed`.
 
-**Side effects of an upload:** Intervals.icu re-analyzes the activity, which can refresh an outdated HR load, and permanently marks its intervals as edited. "Reprocess file" reportedly drops uploaded streams; they are then uploaded again the next time the activity is opened. Only activities of the configured athlete are written to. While the setting is on, the four tools are no longer annotated as read-only.
+**Side effects of an upload:** Intervals.icu re-analyzes the activity, which can refresh an outdated HR load, and permanently marks its intervals as edited. "Reprocess file" reportedly drops uploaded streams; they are then uploaded again the next time the activity is opened. Only activities of the athlete who owns the streams are written to, never those of other athletes you coach or follow. Because of the possible upload, the four tools are not annotated as read-only.
 
 ## Tools
 
