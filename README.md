@@ -236,7 +236,7 @@ Destructive tools are gated by the optional `INTERVALS_ICU_DELETE_MODE` env var 
 
 ## Automatic DFA a1 (optional)
 
-Set `INTERVALS_ICU_AUTO_DFA=true` to compute DFA a1 from recorded RR intervals and upload it when an activity without it is opened. Off by default, since it writes to your activities. Setup and side effects: [docs/tools.md](https://github.com/yokuha/intervals-icu-mcp/blob/main/docs/tools.md#automatic-dfa-a1).
+Create three custom activity streams (`RRDFAa1`, `RRDFAa1SD`, `RRartifacts`) in Intervals.icu, and the server computes DFA a1 from recorded RR intervals and uploads it whenever you open one of your activities that lacks it. Without these streams, nothing is written. Setup and side effects: [docs/tools.md](https://github.com/yokuha/intervals-icu-mcp/blob/main/docs/tools.md#automatic-dfa-a1).
 
 ## Remote Deployment (HTTP / SSE)
 

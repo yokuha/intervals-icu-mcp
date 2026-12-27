@@ -49,7 +49,7 @@ make docker/run       # Run Docker container
 | Auth | `auth.py` | Loads credentials from `.env` |
 | Response | `response_builder.py` | Consistent JSON structure (data/analysis/metadata) |
 | Models | `models.py` | Pydantic models for API responses |
-| DFA a1 | `dfa.py` | DFA a1, SD and artifacts from RR intervals (numpy); uploaded by `tools/_rr_dfa.py` when `INTERVALS_ICU_AUTO_DFA=true` |
+| DFA a1 | `dfa.py` | DFA a1, SD and artifacts from RR intervals (numpy); uploaded by `tools/_rr_dfa.py` if the athlete has created the three custom streams |
 | Workout syntax | `workout_syntax.py` | Intervals.icu workout DSL reference for LLMs |
 | Tools | `tools/` | 13 tool modules (see below) |
 

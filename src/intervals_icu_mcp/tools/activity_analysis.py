@@ -96,7 +96,7 @@ async def get_activity_streams(
 
     try:
         async with ICUClient(config) as client:
-            rr_dfa = await ensure_rr_dfa(client, config, activity_id)
+            rr_dfa = await ensure_rr_dfa(client, activity_id)
             stream_list, _ = await _fetch_streams_tolerant(client, activity_id, streams)
             stream_list = [*stream_list, *rr_dfa.unsaved_for(streams)]
 
@@ -247,7 +247,7 @@ async def get_activity_intervals(
 
     try:
         async with ICUClient(config) as client:
-            rr_dfa = await ensure_rr_dfa(client, config, activity_id)
+            rr_dfa = await ensure_rr_dfa(client, activity_id)
             intervals = await client.get_activity_intervals(activity_id)
 
             if not intervals:
@@ -1288,7 +1288,7 @@ async def get_activity_window_stats(
 
     try:
         async with ICUClient(config) as client:
-            rr_dfa = await ensure_rr_dfa(client, config, activity_id)
+            rr_dfa = await ensure_rr_dfa(client, activity_id)
             stream_list, _ = await _fetch_streams_tolerant(client, activity_id, wanted)
             stream_list = [*stream_list, *rr_dfa.unsaved_for(wanted)]
             data: dict[str, list[Any]] = {}

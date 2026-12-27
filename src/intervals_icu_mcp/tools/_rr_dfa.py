@@ -1,17 +1,17 @@
-"""Automatic DFA a1 streams for activities with RR intervals (INTERVALS_ICU_AUTO_DFA)."""
+"""Automatic DFA a1 streams for activities with RR intervals."""
 
 import asyncio
 from dataclasses import dataclass, field
 from statistics import fmean
 from typing import Any
 
-from ..auth import ICUConfig
 from ..client import ICUAPIError, ICUClient
-from ..models import ActivityStream
+from ..models import Activity, ActivityStream
 
 A1_STREAM = "RRDFAa1"
 SD_STREAM = "RRDFAa1SD"
 ARTIFACT_STREAM = "RRartifacts"
+STREAMS = (A1_STREAM, SD_STREAM, ARTIFACT_STREAM)
 
 # Models often open one activity with several parallel calls; only the first should compute
 _lock = asyncio.Lock()
@@ -29,32 +29,55 @@ class RrDfa:
         return [s for s in self.unsaved if not names or s.type in names]
 
 
-async def ensure_rr_dfa(client: ICUClient, config: ICUConfig, activity_id: str) -> RrDfa:
-    """Compute and upload missing DFA a1 streams of the athlete's own activity.
+async def ensure_rr_dfa(
+    client: ICUClient, activity_id: str, activity: Activity | None = None
+) -> RrDfa:
+    """Compute and upload an activity's DFA a1 streams if it has RR intervals but lacks them.
 
-    Does nothing unless enabled. Never raises: a failure is reported in the result, so
-    that the calling tool still answers.
+    Only for activities of an athlete who has created the three custom streams. Never
+    raises: a failure is reported in the result, so that the calling tool still answers.
     """
-    if not config.intervals_icu_auto_dfa:
+    if activity is None:
+        try:
+            activity = await client.get_activity(activity_id=activity_id)
+        except ICUAPIError:
+            return RrDfa()  # The calling tool reports its own error
+    if done := _available(activity):
+        return done
+    if "hrv" not in (activity.stream_types or []):
         return RrDfa()
     try:
+        if not await _has_custom_streams(client, activity.icu_athlete_id):
+            return RrDfa()
         async with _lock:
-            return await _ensure(client, config, activity_id)
+            # A parallel call may have uploaded the streams in the meantime
+            activity = await client.get_activity(activity_id=activity_id)
+            return _available(activity) or await _compute_and_upload(client, activity_id)
     except Exception as e:
         reason = e.message if isinstance(e, ICUAPIError) else str(e)
         return RrDfa({"status": "failed", "reason": reason})
 
 
-async def _ensure(client: ICUClient, config: ICUConfig, activity_id: str) -> RrDfa:
-    activity = await client.get_activity(activity_id=activity_id)
-    stream_types = activity.stream_types or []
-    present = [s for s in (A1_STREAM, SD_STREAM, ARTIFACT_STREAM) if s in stream_types]
-    if present:
-        return RrDfa({"status": "available", "streams": present})
-    # Custom streams exist only in the configured athlete's account
-    if "hrv" not in stream_types or activity.icu_athlete_id != config.intervals_icu_athlete_id:
-        return RrDfa()
+def _available(activity: Activity) -> RrDfa | None:
+    present = [s for s in STREAMS if s in (activity.stream_types or [])]
+    return RrDfa({"status": "available", "streams": present}) if present else None
 
+
+async def _has_custom_streams(client: ICUClient, owner_id: str | None) -> bool:
+    """Whether the activity's owner is the configured athlete and has created all streams.
+
+    Compares with the owner of the custom streams instead of the configured athlete ID,
+    since that may be an alias such as "0".
+    """
+    codes: set[str | None] = set()
+    for item in await client.get_custom_items():
+        if item.get("type") == "ACTIVITY_STREAM" and item.get("athlete_id") == owner_id:
+            content: dict[str, Any] = item.get("content") or {}
+            codes.add(content.get("code"))
+    return codes.issuperset(STREAMS)
+
+
+async def _compute_and_upload(client: ICUClient, activity_id: str) -> RrDfa:
     raw = {s.type: s.data for s in await client.get_activity_streams(activity_id, ["time", "hrv"])}
     if not raw.get("time") or not raw.get("hrv"):
         return RrDfa()
@@ -84,6 +107,6 @@ async def _ensure(client: ICUClient, config: ICUConfig, activity_id: str) -> RrD
     except ICUAPIError as e:
         info["status"] = "computed_not_uploaded"
         info["reason"] = e.message
-        info["hint"] = "The account needs a custom activity stream with each of these codes."
+        info["hint"] = "Uploading streams requires an Intervals.icu supporter subscription."
         return RrDfa(info, streams)
     return RrDfa(info)

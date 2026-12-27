@@ -3,6 +3,7 @@
 import json
 from unittest.mock import AsyncMock, MagicMock
 
+import pytest
 from httpx import Response
 
 from intervals_icu_mcp.tools.activity_analysis import (
@@ -14,6 +15,15 @@ from intervals_icu_mcp.tools.activity_analysis import (
     search_intervals,
     update_activity_intervals,
 )
+
+
+@pytest.fixture
+def respx_mock(respx_mock):
+    """The tools look up the activity first, to see whether it needs DFA a1 streams."""
+    respx_mock.get("/activity/a1").mock(
+        return_value=Response(200, json={"id": "a1", "start_date_local": "2026-01-01T00:00:00"})
+    )
+    return respx_mock
 
 
 def _make_ctx(mock_config):

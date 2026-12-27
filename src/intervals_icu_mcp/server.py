@@ -42,8 +42,6 @@ mcp.add_middleware(ConfigMiddleware())
 # *registered* with the server — the safety floor sits outside the LLM's reach
 # (no parameter the model invents can summon a tool that wasn't registered).
 _DELETE_MODE = load_config().intervals_icu_delete_mode
-# With automatic DFA a1 streams on, opening an activity may upload streams to it
-_ACTIVITY_READ_ONLY = not load_config().intervals_icu_auto_dfa
 
 # Import and register tools
 from .tools.activities import (
@@ -155,7 +153,7 @@ mcp.tool(
 mcp.tool(
     name="icu_get_activity_details",
     annotations={
-        "readOnlyHint": _ACTIVITY_READ_ONLY,
+        "readOnlyHint": False,  # may upload DFA a1 streams, see tools/_rr_dfa.py
         "destructiveHint": False,
         "idempotentHint": True,
         "openWorldHint": True,
@@ -257,7 +255,7 @@ mcp.tool(
 mcp.tool(
     name="icu_get_activity_streams",
     annotations={
-        "readOnlyHint": _ACTIVITY_READ_ONLY,
+        "readOnlyHint": False,  # may upload DFA a1 streams, see tools/_rr_dfa.py
         "destructiveHint": False,
         "idempotentHint": True,
         "openWorldHint": True,
@@ -266,7 +264,7 @@ mcp.tool(
 mcp.tool(
     name="icu_get_activity_window_stats",
     annotations={
-        "readOnlyHint": _ACTIVITY_READ_ONLY,
+        "readOnlyHint": False,  # may upload DFA a1 streams, see tools/_rr_dfa.py
         "destructiveHint": False,
         "idempotentHint": True,
         "openWorldHint": True,
@@ -275,7 +273,7 @@ mcp.tool(
 mcp.tool(
     name="icu_get_activity_intervals",
     annotations={
-        "readOnlyHint": _ACTIVITY_READ_ONLY,
+        "readOnlyHint": False,  # may upload DFA a1 streams, see tools/_rr_dfa.py
         "destructiveHint": False,
         "idempotentHint": True,
         "openWorldHint": True,

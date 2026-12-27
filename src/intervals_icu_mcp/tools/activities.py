@@ -171,8 +171,8 @@ async def get_activity_details(
 
     try:
         async with ICUClient(config) as client:
-            rr_dfa = await ensure_rr_dfa(client, config, activity_id)
             activity = await client.get_activity(activity_id=activity_id)
+            rr_dfa = await ensure_rr_dfa(client, activity_id, activity)
 
             activity_data: dict[str, Any] = {
                 "id": activity.id,
