@@ -9,6 +9,7 @@ from ..auth import ICUConfig
 from ..client import ICUAPIError, ICUClient
 from ..response_builder import ResponseBuilder
 from ._intensity import intensity_factor
+from ._rr_dfa import ensure_rr_dfa
 from ._strava import strava_limitation_note
 from ._strength import StrengthInput, strength_block, strength_payload
 from ._weather import weather_block
@@ -170,6 +171,7 @@ async def get_activity_details(
 
     try:
         async with ICUClient(config) as client:
+            rr_dfa = await ensure_rr_dfa(client, config, activity_id)
             activity = await client.get_activity(activity_id=activity_id)
 
             activity_data: dict[str, Any] = {
@@ -277,6 +279,8 @@ async def get_activity_details(
                 activity_data["strength"] = strength
             if activity.kg_lifted:
                 activity_data["kg_lifted"] = activity.kg_lifted
+            if rr_dfa.info:
+                activity_data["rr_dfa"] = rr_dfa.info
 
             # Other info
             other_info: dict[str, Any] = {}

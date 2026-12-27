@@ -52,6 +52,22 @@ Set the mode in your client config alongside the credentials:
 
 **Why non-empty library folders are full-only:** Deleting a folder or plan also deletes every workout in it, so a single `icu_delete_workout_folder` call can remove a whole multi-week plan. Deleting an empty folder destroys nothing, so safe mode allows that and reports a folder that still holds workouts as `skipped` (reason `folder_not_empty`). Either way, calendar events already created from a plan by `icu_apply_training_plan` stay on the calendar — they are separate records, removed with `icu_delete_event`.
 
+## Automatic DFA a1
+
+With `INTERVALS_ICU_AUTO_DFA=true` (default `false`), opening a single activity that has RR intervals (the `hrv` stream) but no DFA a1 streams computes three streams and uploads them. This happens in `icu_get_activity_details`, `icu_get_activity_streams`, `icu_get_activity_intervals` and `icu_get_activity_window_stats`; lists and searches never trigger it.
+
+| Stream code | Content |
+|---|---|
+| `RRDFAa1` | DFA a1 of the 120 s centered on each sample (smoothness-priors detrending with λ = 500, box sizes 4–16 beats) |
+| `RRDFAa1SD` | Its standard deviation (block jackknife) |
+| `RRartifacts` | Share of missing or artifact beats in that window, in %; above 5 % a1 and SD stay empty |
+
+**Setup:** create a custom activity stream with each of these codes in Intervals.icu, without a script. Uploading streams requires an Intervals.icu supporter subscription.
+
+The four tools report the outcome in `rr_dfa`: `uploaded` (with averages), `available` (already there), `computed_not_uploaded` (the values are still used in this answer) or `failed`.
+
+**Side effects of an upload:** Intervals.icu re-analyzes the activity, which can refresh an outdated HR load, and permanently marks its intervals as edited. "Reprocess file" reportedly drops uploaded streams; they are then uploaded again the next time the activity is opened. Only activities of the configured athlete are written to. While the setting is on, the four tools are no longer annotated as read-only.
+
 ## Tools
 
 ### Coaching and following other athletes

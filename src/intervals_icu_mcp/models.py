@@ -285,6 +285,8 @@ class Activity(ActivitySummary):
     """Detailed activity with full information."""
 
     athlete_id: str | None = None
+    icu_athlete_id: str | None = None
+    stream_types: list[str] | None = None
     description: str | None = None
     calories: int | None = None
     carbs_ingested: int | None = None

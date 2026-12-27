@@ -234,6 +234,10 @@ For the full catalogue of example prompts by category, see [docs/examples.md](ht
 
 Destructive tools are gated by the optional `INTERVALS_ICU_DELETE_MODE` env var (`safe` / `full` / `none`, default `safe`) — a server-side gate outside the model's reach, so unregistered tools can't be invoked. See [docs/tools.md](https://github.com/hhopke/intervals-icu-mcp/blob/main/docs/tools.md#delete-safety-mode) for the full mode table, response envelope, and TZ-buffer rationale.
 
+## Automatic DFA a1 (optional)
+
+Set `INTERVALS_ICU_AUTO_DFA=true` to compute DFA a1 from recorded RR intervals and upload it when an activity without it is opened. Off by default, since it writes to your activities. Setup and side effects: [docs/tools.md](https://github.com/yokuha/intervals-icu-mcp/blob/main/docs/tools.md#automatic-dfa-a1).
+
 ## Remote Deployment (HTTP / SSE)
 
 The server runs over **stdio** by default — the right transport for local clients like Claude Desktop, Claude Code, and Cursor. HTTP and SSE transports are available for remote or hosted use.
