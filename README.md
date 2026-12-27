@@ -32,7 +32,7 @@ Or for Claude Desktop, in 30 seconds:
   "mcpServers": {
     "intervals-icu": {
       "command": "uvx",
-      "args": ["intervals-icu-mcp"],
+      "args": ["intervals-icu-mcp-yokuha"],
       "env": {
         "INTERVALS_ICU_API_KEY": "your-api-key-here",
         "INTERVALS_ICU_ATHLETE_ID": "i123456"
@@ -59,7 +59,7 @@ Before installation, obtain your Intervals.icu API key:
 
 ## Installation & Setup
 
-**Nothing to install separately if you use the recommended setup.** `uvx` (which ships with `uv`) automatically downloads and caches the `intervals-icu-mcp` package the first time your MCP client launches it — just paste the config snippet from [Client Configuration](#client-configuration) into your client and you're done.
+**Nothing to install separately if you use the recommended setup.** `uvx` (which ships with `uv`) automatically downloads and caches the `intervals-icu-mcp-yokuha` package the first time your MCP client launches it — just paste the config snippet from [Client Configuration](#client-configuration) into your client and you're done.
 
 <details>
 <summary><b>Alternative: from source</b> — for development or local modifications</summary>
@@ -113,7 +113,7 @@ Add to your configuration file:
   "mcpServers": {
     "intervals-icu": {
       "command": "uvx",
-      "args": ["intervals-icu-mcp"],
+      "args": ["intervals-icu-mcp-yokuha"],
       "env": {
         "INTERVALS_ICU_API_KEY": "your-api-key-here",
         "INTERVALS_ICU_ATHLETE_ID": "i123456"
@@ -160,7 +160,7 @@ Register the server as a user-scoped MCP server:
 claude mcp add intervals-icu --scope user \
   --env INTERVALS_ICU_API_KEY=your-key \
   --env INTERVALS_ICU_ATHLETE_ID=i123456 \
-  -- uvx intervals-icu-mcp
+  -- uvx intervals-icu-mcp-yokuha
 ```
 
 Then in any Claude Code session, run `/mcp` to confirm `intervals-icu` is connected.
@@ -177,7 +177,7 @@ Add to `~/.cursor/mcp.json` (or the project-local `.cursor/mcp.json`):
   "mcpServers": {
     "intervals-icu": {
       "command": "uvx",
-      "args": ["intervals-icu-mcp"],
+      "args": ["intervals-icu-mcp-yokuha"],
       "env": {
         "INTERVALS_ICU_API_KEY": "your-api-key-here",
         "INTERVALS_ICU_ATHLETE_ID": "i123456"
@@ -233,6 +233,10 @@ For the full catalogue of example prompts by category, see [docs/examples.md](ht
 ## Delete Safety Mode
 
 Destructive tools are gated by the optional `INTERVALS_ICU_DELETE_MODE` env var (`safe` / `full` / `none`, default `safe`) — a server-side gate outside the model's reach, so unregistered tools can't be invoked. See [docs/tools.md](https://github.com/hhopke/intervals-icu-mcp/blob/main/docs/tools.md#delete-safety-mode) for the full mode table, response envelope, and TZ-buffer rationale.
+
+## Automatic DFA a1 (optional)
+
+Create three custom activity streams (`RRDFAa1`, `RRDFAa1SD`, `RRartifacts`) in Intervals.icu, and the server computes DFA a1 from recorded RR intervals and uploads it whenever you open one of your activities that lacks it. Without these streams, nothing is written. Setup and side effects: [docs/tools.md](https://github.com/yokuha/intervals-icu-mcp/blob/main/docs/tools.md#automatic-dfa-a1).
 
 ## Remote Deployment (HTTP / SSE)
 

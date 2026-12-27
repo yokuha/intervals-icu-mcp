@@ -17,7 +17,7 @@ load_dotenv()
 def _package_version() -> str | None:
     """Return the installed package version, or None so FastMCP keeps its default."""
     try:
-        return importlib.metadata.version("intervals-icu-mcp")
+        return importlib.metadata.version("intervals-icu-mcp-yokuha")
     except importlib.metadata.PackageNotFoundError:
         return None
 
@@ -153,7 +153,7 @@ mcp.tool(
 mcp.tool(
     name="icu_get_activity_details",
     annotations={
-        "readOnlyHint": True,
+        "readOnlyHint": False,  # may upload DFA a1 streams, see tools/_rr_dfa.py
         "destructiveHint": False,
         "idempotentHint": True,
         "openWorldHint": True,
@@ -255,7 +255,7 @@ mcp.tool(
 mcp.tool(
     name="icu_get_activity_streams",
     annotations={
-        "readOnlyHint": True,
+        "readOnlyHint": False,  # may upload DFA a1 streams, see tools/_rr_dfa.py
         "destructiveHint": False,
         "idempotentHint": True,
         "openWorldHint": True,
@@ -264,7 +264,7 @@ mcp.tool(
 mcp.tool(
     name="icu_get_activity_window_stats",
     annotations={
-        "readOnlyHint": True,
+        "readOnlyHint": False,  # may upload DFA a1 streams, see tools/_rr_dfa.py
         "destructiveHint": False,
         "idempotentHint": True,
         "openWorldHint": True,
@@ -273,7 +273,7 @@ mcp.tool(
 mcp.tool(
     name="icu_get_activity_intervals",
     annotations={
-        "readOnlyHint": True,
+        "readOnlyHint": False,  # may upload DFA a1 streams, see tools/_rr_dfa.py
         "destructiveHint": False,
         "idempotentHint": True,
         "openWorldHint": True,

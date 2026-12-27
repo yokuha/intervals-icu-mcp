@@ -30,8 +30,9 @@ release notes live only in GitHub Releases.
 | `mcp-registry` | Syncs `server.json` to the tag version and publishes to the MCP Registry |
 | `verify` | Polls PyPI and the MCP Registry until both serve the version, then smoke-tests a clean `uvx` install and import of it |
 
-Version bump, highest wins across all commits since the last tag: `!` → major, `feat` → minor,
-anything else → patch. **Don't tag or create the release by hand**, and don't add a
+Version bump, highest wins across all commits since the last tag: `!` → major (minor below
+1.0.0), `feat` → minor, anything else → patch. The first release (`v0.9.0`, no previous tag)
+and the step to 1.0.0 need an explicit `-f version=X.Y.Z`. **Don't tag or create the release by hand**, and don't add a
 `chore(release)` commit.
 
 **Publishing is the maintainer's call.** Never publish the draft without the user's explicit
@@ -94,7 +95,7 @@ Read the body, and the diff (`gh pr diff N`) when the body doesn't say what chan
 Then write the notes in the style of the last hand-written CHANGELOG entry (`CHANGELOG.md`, 5.8.0):
 
 ```markdown
-## Breaking changes          ← only for a major; what breaks and how to migrate
+## Breaking changes          ← whenever a `!` commit is in the release; what breaks and how to migrate
 ## Added
 - `icu_tool_name` does X for the user. Caveats/limits worth knowing. Contributed by @handle (#N).
 ## Fixed
@@ -104,7 +105,7 @@ Then write the notes in the style of the last hand-written CHANGELOG entry (`CHA
 
 This takes the server from A tools to B — `safe` (the default) from C to D, `none` from E to F.
 
-**Full Changelog**: https://github.com/hhopke/intervals-icu-mcp/compare/vPREV...vX.Y.Z
+**Full Changelog**: https://github.com/yokuha/intervals-icu-mcp/compare/vPREV...vX.Y.Z
 ```
 
 Rules:
@@ -115,10 +116,10 @@ Rules:
 - **Write for a user of the server**, naming tools and parameters in backticks and saying what
   they can now do or what was wrong. Not how the code changed.
 - **Leave out** what users don't notice: dependency bumps, CI, tests, refactors, OpenAPI spec
-  syncs. Keep ones that change behavior or support (Docker base image, Python versions,
+  syncs. Keep ones that change behavior or support (Python versions,
   a security fix) under Changed or Security.
 - **Credit external contributors** with "Contributed by @handle" (the PR `author.login`); not
-  the maintainer (`hhopke`) and not bots.
+  the maintainer (`yokuha`) and not bots.
 - **Tool counts**: only when tools were added or removed. Count `name="icu_` in `server.py`
   and use the per-mode numbers from CLAUDE.md.
 - Omit empty sections. No emojis, no AI attribution.
